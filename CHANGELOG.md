@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
 ### Added
 
 - YNAB in Gladys, read only, with a personal access token: a device for the budget (Ready to Assign,
@@ -25,4 +27,5 @@ the notes of the version's GitHub Release.
   hour of the YNAB API.
 - Texts and documentation in English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-ynab/commits/main
+[Unreleased]: https://github.com/guim31/gladys-ynab/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-ynab/releases/tag/v1.0.0
