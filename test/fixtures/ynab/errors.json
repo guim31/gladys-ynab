@@ -1,0 +1,30 @@
+{
+  "401": {
+    "error": {
+      "id": "401",
+      "name": "unauthorized",
+      "detail": "Unauthorized"
+    }
+  },
+  "403": {
+    "error": {
+      "id": "403.1",
+      "name": "subscription_lapsed",
+      "detail": "Subscription for this account has lapsed."
+    }
+  },
+  "404": {
+    "error": {
+      "id": "404.2",
+      "name": "resource_not_found",
+      "detail": "Resource not found"
+    }
+  },
+  "429": {
+    "error": {
+      "id": "429",
+      "name": "too_many_requests",
+      "detail": "Too many requests"
+    }
+  }
+}

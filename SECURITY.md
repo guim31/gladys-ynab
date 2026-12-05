@@ -30,6 +30,12 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration holds a personal access token of YNAB, which gives access to every budget of its user.
+Gladys stores it with the configuration and passes it to the container; the integration only sends it to
+`https://api.ynab.com`, never writes it to `/data` or to the logs, and only makes GET requests. Under
+`/data`, it keeps which categories and which Ready to Assign were in the red (identifiers and booleans, no
+amount or name). It talks to the YNAB API only, over HTTPS with the certificate checked.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
 and the third-party services and devices the integration talks to.
