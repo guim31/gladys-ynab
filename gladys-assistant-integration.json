@@ -1,177 +1,541 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "YNAB",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Balances, Ready to Assign and categories of the month of your YNAB budget in Gladys.",
+    "fr": "Soldes, montant prêt à affecter et catégories du mois de votre budget YNAB dans Gladys.",
+    "de": "Kontostände, „Bereit zum Zuweisen“ und Kategorien des Monats deines YNAB-Budgets in Gladys.",
+    "es": "Saldos, importe listo para asignar y categorías del mes de su presupuesto YNAB en Gladys."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-ynab:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-ynab/main/cover.png",
+  "categories": ["services"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connection to YNAB",
+        "fr": "Connexion à YNAB",
+        "de": "Verbindung zu YNAB",
+        "es": "Conexión con YNAB"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "In YNAB, open Account Settings → Developer Settings, create a personal access token and paste it below. Then add the accounts and categories you want in the Discover tab.",
+        "fr": "Dans YNAB, ouvrez Paramètres du compte → Paramètres développeur, créez un jeton d'accès personnel et collez-le ci-dessous. Ajoutez ensuite les comptes et catégories voulus dans l'onglet Découverte.",
+        "de": "Öffne in YNAB Kontoeinstellungen → Entwicklereinstellungen, erstelle ein persönliches Zugriffstoken und füge es unten ein. Füge dann die gewünschten Konten und Kategorien im Tab „Entdecken“ hinzu.",
+        "es": "En YNAB, abra Configuración de la cuenta → Configuración de desarrollador, cree un token de acceso personal y péguelo abajo. Después añada las cuentas y categorías que desee en la pestaña Descubrir."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-ynab/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup guide",
+            "fr": "Guide d'installation",
+            "de": "Installationsanleitung",
+            "es": "Guía de instalación"
+          }
+        },
+        {
+          "url": "https://app.ynab.com/settings/developer",
+          "label": {
+            "en": "YNAB developer settings",
+            "fr": "Paramètres développeur YNAB",
+            "de": "YNAB-Entwicklereinstellungen",
+            "es": "Configuración de desarrollador de YNAB"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "token",
+      "type": "secret",
+      "label": {
+        "en": "Personal access token",
+        "fr": "Jeton d'accès personnel",
+        "de": "Persönliches Zugriffstoken",
+        "es": "Token de acceso personal"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Read only by this integration: it never writes to YNAB. Stored by Gladys, never written to the logs.",
+        "fr": "Lu seulement par cette intégration : elle n'écrit jamais dans YNAB. Gardé par Gladys, jamais écrit dans les journaux.",
+        "de": "Wird nur von dieser Integration gelesen, die nie in YNAB schreibt. Von Gladys gespeichert, nie in die Protokolle geschrieben.",
+        "es": "Solo lo lee esta integración: nunca escribe en YNAB. Guardado por Gladys, nunca escrito en los registros."
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "plan",
+      "type": "string",
+      "label": {
+        "en": "Budget",
+        "fr": "Budget",
+        "de": "Budget",
+        "es": "Presupuesto"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "description": {
+        "en": "Name of the YNAB budget to follow. Empty: the one you used last.",
+        "fr": "Nom du budget YNAB à suivre. Vide : celui que vous avez utilisé en dernier.",
+        "de": "Name des zu verfolgenden YNAB-Budgets. Leer: das zuletzt benutzte.",
+        "es": "Nombre del presupuesto de YNAB que seguir. Vacío: el último que usó."
+      },
+      "placeholder": {
+        "en": "e.g. My budget",
+        "fr": "ex. Mon budget",
+        "de": "z. B. Mein Budget",
+        "es": "p. ej. Mi presupuesto"
+      },
       "required": false,
-      "default": "celsius",
+      "default": ""
+    },
+    {
+      "key": "category_groups",
+      "type": "string",
+      "label": {
+        "en": "Category groups offered",
+        "fr": "Groupes de catégories proposés",
+        "de": "Angebotene Kategoriegruppen",
+        "es": "Grupos de categorías ofrecidos"
+      },
+      "description": {
+        "en": "Names of the category groups whose categories appear in the Discover tab, separated by commas. Empty: all of them.",
+        "fr": "Noms des groupes de catégories dont les catégories apparaissent dans l'onglet Découverte, séparés par des virgules. Vide : tous.",
+        "de": "Namen der Kategoriegruppen, deren Kategorien im Tab „Entdecken“ erscheinen, durch Kommas getrennt. Leer: alle.",
+        "es": "Nombres de los grupos de categorías cuyas categorías aparecen en la pestaña Descubrir, separados por comas. Vacío: todos."
+      },
+      "placeholder": {
+        "en": "e.g. Bills, Needs",
+        "fr": "ex. Factures, Besoins",
+        "de": "z. B. Rechnungen, Bedarf",
+        "es": "p. ej. Facturas, Necesidades"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "refresh_interval",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Fréquence de mise à jour",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "How often YNAB is read. YNAB allows 200 requests per hour; a reading costs two.",
+        "fr": "Fréquence de lecture de YNAB. YNAB autorise 200 requêtes par heure ; une lecture en coûte deux.",
+        "de": "Wie oft YNAB gelesen wird. YNAB erlaubt 200 Anfragen pro Stunde; eine Lesung kostet zwei.",
+        "es": "Frecuencia de lectura de YNAB. YNAB permite 200 solicitudes por hora; una lectura cuesta dos."
+      },
+      "required": false,
+      "default": "15",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "15",
+          "label": {
+            "en": "15 minutes",
+            "fr": "15 minutes",
+            "de": "15 Minuten",
+            "es": "15 minutos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 minutes",
+            "fr": "30 minutes",
+            "de": "30 Minuten",
+            "es": "30 minutos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "60 minutes",
+            "fr": "60 minutes",
+            "de": "60 Minuten",
+            "es": "60 minutos"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the texts",
+        "fr": "Langue des textes",
+        "de": "Sprache der Texte",
+        "es": "Idioma de los textos"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Names of the features (at their creation) and texts sent to the scenes.",
+        "fr": "Noms des fonctionnalités (à leur création) et textes envoyés aux scènes.",
+        "de": "Namen der Funktionen (bei ihrer Erstellung) und Texte für die Szenen.",
+        "es": "Nombres de las funciones (al crearlas) y textos enviados a las escenas."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "check_now",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "category_overspent",
+      "label": {
+        "en": "YNAB: category overspent",
+        "fr": "YNAB : catégorie dans le rouge",
+        "de": "YNAB: Kategorie überzogen",
+        "es": "YNAB: categoría en rojo"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The available amount of a category added in Gladys falls below zero. Once each time it goes into the red.",
+        "fr": "Le disponible d'une catégorie ajoutée dans Gladys passe sous zéro. Une fois à chaque passage dans le rouge.",
+        "de": "Der verfügbare Betrag einer zu Gladys hinzugefügten Kategorie fällt unter null. Einmal bei jedem Überziehen.",
+        "es": "El disponible de una categoría añadida en Gladys baja de cero. Una vez cada vez que pasa a rojo."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Category",
+            "fr": "Catégorie",
+            "de": "Kategorie",
+            "es": "Categoría"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Category name",
+            "fr": "Nom de la catégorie",
+            "de": "Name der Kategorie",
+            "es": "Nombre de la categoría"
+          }
+        },
+        {
+          "key": "available",
+          "type": "number",
+          "label": {
+            "en": "Available",
+            "fr": "Disponible",
+            "de": "Verfügbar",
+            "es": "Disponible"
+          }
+        },
+        {
+          "key": "spent",
+          "type": "number",
+          "label": {
+            "en": "Spent this month",
+            "fr": "Dépensé ce mois-ci",
+            "de": "Diesen Monat ausgegeben",
+            "es": "Gastado este mes"
+          }
+        },
+        {
+          "key": "currency",
+          "type": "string",
+          "label": {
+            "en": "Currency (EUR, USD…)",
+            "fr": "Devise (EUR, USD…)",
+            "de": "Währung (EUR, USD…)",
+            "es": "Divisa (EUR, USD…)"
+          }
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Sentence to send or read",
+            "fr": "Phrase à envoyer ou à lire",
+            "de": "Satz zum Senden oder Vorlesen",
+            "es": "Frase para enviar o leer"
+          }
+        }
+      ]
+    },
+    {
+      "key": "ready_to_assign_negative",
+      "label": {
+        "en": "YNAB: Ready to Assign negative",
+        "fr": "YNAB : prêt à affecter négatif",
+        "de": "YNAB: Bereit zum Zuweisen negativ",
+        "es": "YNAB: listo para asignar negativo"
+      },
+      "description": {
+        "en": "Ready to Assign of the budget falls below zero: more money is assigned than you have. Once each time.",
+        "fr": "Le montant prêt à affecter du budget passe sous zéro : plus d'argent est affecté que vous n'en avez. Une fois à chaque fois.",
+        "de": "„Bereit zum Zuweisen“ des Budgets fällt unter null: mehr Geld zugewiesen, als du hast. Jedes Mal einmal.",
+        "es": "El importe listo para asignar baja de cero: ha asignado más dinero del que tiene. Una vez cada vez."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Budget",
+            "fr": "Budget",
+            "de": "Budget",
+            "es": "Presupuesto"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "amount",
+          "type": "number",
+          "label": {
+            "en": "Ready to Assign",
+            "fr": "Prêt à affecter",
+            "de": "Bereit zum Zuweisen",
+            "es": "Listo para asignar"
+          }
+        },
+        {
+          "key": "currency",
+          "type": "string",
+          "label": {
+            "en": "Currency (EUR, USD…)",
+            "fr": "Devise (EUR, USD…)",
+            "de": "Währung (EUR, USD…)",
+            "es": "Divisa (EUR, USD…)"
+          }
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Sentence to send or read",
+            "fr": "Phrase à envoyer ou à lire",
+            "de": "Satz zum Senden oder Vorlesen",
+            "es": "Frase para enviar o leer"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "read_balances",
+      "label": {
+        "en": "YNAB: read the balances",
+        "fr": "YNAB : lire les soldes",
+        "de": "YNAB: Kontostände lesen",
+        "es": "YNAB: leer los saldos"
       },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
+      "description": {
+        "en": "The balance of every account added to Gladys, as a sentence to send by message or read aloud.",
+        "fr": "Le solde de chaque compte ajouté à Gladys, en une phrase à envoyer par message ou à lire à voix haute.",
+        "de": "Der Stand jedes zu Gladys hinzugefügten Kontos, als Satz zum Senden per Nachricht oder zum Vorlesen.",
+        "es": "El saldo de cada cuenta añadida a Gladys, en una frase para enviar por mensaje o leer en voz alta."
+      },
+      "timeout_seconds": 60,
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Sentence to send or read",
+            "fr": "Phrase à envoyer ou à lire",
+            "de": "Satz zum Senden oder Vorlesen",
+            "es": "Frase para enviar o leer"
+          }
+        },
+        {
+          "key": "count",
+          "type": "number",
+          "label": {
+            "en": "Number of accounts",
+            "fr": "Nombre de comptes",
+            "de": "Anzahl der Konten",
+            "es": "Número de cuentas"
+          }
+        },
+        {
+          "key": "total",
+          "type": "number",
+          "label": {
+            "en": "Total of the balances",
+            "fr": "Total des soldes",
+            "de": "Summe der Kontostände",
+            "es": "Total de los saldos"
+          }
+        }
+      ]
+    },
+    {
+      "key": "read_categories",
+      "label": {
+        "en": "YNAB: read the categories",
+        "fr": "YNAB : lire les catégories",
+        "de": "YNAB: Kategorien lesen",
+        "es": "YNAB: leer las categorías"
+      },
+      "description": {
+        "en": "Ready to Assign, then what is available and spent in every category added to Gladys, as one text.",
+        "fr": "Le montant prêt à affecter, puis le disponible et le dépensé de chaque catégorie ajoutée à Gladys, en un texte.",
+        "de": "„Bereit zum Zuweisen“, dann Verfügbares und Ausgegebenes jeder zu Gladys hinzugefügten Kategorie, als ein Text.",
+        "es": "El importe listo para asignar, luego lo disponible y gastado de cada categoría añadida a Gladys, en un texto."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Sentence to send or read",
+            "fr": "Phrase à envoyer ou à lire",
+            "de": "Satz zum Senden oder Vorlesen",
+            "es": "Frase para enviar o leer"
+          }
+        },
+        {
+          "key": "count",
+          "type": "number",
+          "label": {
+            "en": "Number of categories",
+            "fr": "Nombre de catégories",
+            "de": "Anzahl der Kategorien",
+            "es": "Número de categorías"
+          }
+        },
+        {
+          "key": "overspent_count",
+          "type": "number",
+          "label": {
+            "en": "Categories overspent",
+            "fr": "Catégories dans le rouge",
+            "de": "Überzogene Kategorien",
+            "es": "Categorías en rojo"
+          }
+        },
+        {
+          "key": "ready_to_assign",
+          "type": "number",
+          "label": {
+            "en": "Ready to Assign",
+            "fr": "Prêt à affecter",
+            "de": "Bereit zum Zuweisen",
+            "es": "Listo para asignar"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "overview",
+      "label": {
+        "en": "YNAB overview",
+        "fr": "Aperçu YNAB",
+        "de": "YNAB-Übersicht",
+        "es": "Resumen de YNAB"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Ready to Assign, balances of your accounts and categories of the month, from YNAB.",
+        "fr": "Prêt à affecter, soldes de vos comptes et catégories du mois, depuis YNAB.",
+        "de": "Bereit zum Zuweisen, Kontostände und Kategorien des Monats aus YNAB.",
+        "es": "Listo para asignar, saldos de sus cuentas y categorías del mes, desde YNAB."
+      },
+      "icon": "dollar-sign",
+      "settings": [
+        {
+          "key": "show_ready_to_assign",
+          "type": "boolean",
+          "label": {
+            "en": "Show Ready to Assign",
+            "fr": "Afficher le montant prêt à affecter",
+            "de": "„Bereit zum Zuweisen“ anzeigen",
+            "es": "Mostrar el importe listo para asignar"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_accounts",
+          "type": "boolean",
+          "label": {
+            "en": "Show the accounts",
+            "fr": "Afficher les comptes",
+            "de": "Konten anzeigen",
+            "es": "Mostrar las cuentas"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_categories",
+          "type": "boolean",
+          "label": {
+            "en": "Show the categories",
+            "fr": "Afficher les catégories",
+            "de": "Kategorien anzeigen",
+            "es": "Mostrar las categorías"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }

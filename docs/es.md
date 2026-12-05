@@ -1,0 +1,145 @@
+# YNAB
+
+Su presupuesto de YNAB en Gladys: los saldos de sus cuentas, el importe listo para asignar y, para cada
+categoría del mes, lo disponible, lo gastado y lo asignado, leídos en [YNAB](https://www.ynab.com) (You Need A
+Budget) mediante su API oficial.
+
+La integración solo lee: nunca escribe en YNAB ni crea ninguna transacción. Consulta los servidores de YNAB por
+internet con un token de acceso personal. Sin afiliación con YNAB.
+
+Desarrollada sin cuenta de YNAB: sus comentarios son bienvenidos. Las pruebas se ejecutan contra un YNAB
+simulado que sigue la documentación de la API.
+
+## Lo que obtiene
+
+- Un **dispositivo de presupuesto**: listo para asignar y antigüedad del dinero, con su historial.
+- Un **dispositivo por cuenta abierta** (corriente, ahorro, tarjeta de crédito, cuentas de seguimiento…): su
+  saldo.
+- Un **dispositivo por categoría** del mes: disponible, gastado este mes, asignado este mes.
+- Un **widget del panel**: el importe listo para asignar, los saldos de sus cuentas y las categorías del mes,
+  coloreadas según lo disponible.
+- Dos **disparadores de escena**: una categoría pasa a rojo, el importe listo para asignar pasa a negativo.
+- Dos **acciones de escena**: leer los saldos, o el importe listo para asignar y las categorías, en una frase
+  para enviar por mensaje o leer en voz alta.
+
+## Requisitos
+
+- Gladys Assistant 5.1 o posterior, con acceso a internet.
+- Una suscripción a YNAB (o el periodo de prueba) y un token de acceso personal.
+
+## Configuración
+
+### Crear un token de acceso personal
+
+1. En YNAB en la web, abra **Account Settings → Developer Settings**
+   ([app.ynab.com/settings/developer](https://app.ynab.com/settings/developer)).
+2. En **Personal Access Tokens**, haga clic en **New Token**, introduzca su contraseña y confirme.
+3. Copie el token mostrado: YNAB solo lo muestra una vez.
+
+El token da acceso a todos sus presupuestos: guárdelo tan secreto como su contraseña. Revóquelo desde la misma
+página para cortar el acceso.
+
+### Ajustes
+
+| Ajuste                         | Función                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| Token de acceso personal       | El token creado arriba                                                                      |
+| Presupuesto                    | Nombre del presupuesto que seguir («plan» en la API). Vacío: el último que usó              |
+| Grupos de categorías ofrecidos | Grupos cuyas categorías aparecen en la pestaña Descubrir, separados por comas. Vacío: todos |
+| Intervalo de actualización     | 15 (por defecto), 30 o 60 minutos                                                           |
+| Idioma de los textos           | Nombres de las funciones (al crearlas) y frases de las escenas                              |
+
+Guarde y luego haga clic en **Probar la conexión**: la respuesta indica el presupuesto leído y el número de
+cuentas abiertas y de categorías. Abra después la pestaña **Descubrir** y añada los dispositivos que desee en
+Gladys. **Solo se siguen los dispositivos añadidos**: sus estados, el widget, los disparadores y las acciones
+solo los incluyen a ellos.
+
+## Dispositivos
+
+| Dispositivo | Funciones                                                                              |
+| ----------- | -------------------------------------------------------------------------------------- |
+| Presupuesto | Listo para asignar (negativo cuando asignó más de lo que tiene), antigüedad del dinero |
+| Cuenta      | Saldo (negativo para una tarjeta de crédito o un préstamo)                             |
+| Categoría   | Disponible (negativo cuando está en rojo), gastado este mes, asignado este mes         |
+
+Los importes en euros, dólares o libras llevan su unidad; otra divisa se añade al nombre del dispositivo
+(`Comida (CHF)`). Se omiten las cuentas cerradas, las categorías ocultas y la categoría interna «Inflow: Ready to
+Assign». Dos categorías con el mismo nombre en dos grupos llevan su grupo en el nombre. Un reembolso mayor que
+el gasto del mes hace negativo «Gastado este mes». El mes es el de la zona horaria de Gladys.
+
+Para recibir un aviso cuando un saldo baje de un umbral, use el disparador estándar de Gladys **«Cambio de
+estado de un dispositivo»** sobre el **Saldo** de la cuenta, con la condición «menor»: no hace falta un
+disparador de la integración.
+
+## Widget del panel
+
+**Resumen de YNAB** muestra el importe listo para asignar (verde cuando queda dinero por asignar, rojo cuando
+es negativo), las cuentas añadidas en Gladys con su saldo (rojo si es negativo), y luego las categorías
+añadidas (8 como máximo) con lo gastado este mes y lo disponible: rojo en negativo, naranja en cero, verde por
+encima. Toque una categoría para ver lo asignado. El pie indica la hora de la última lectura. Tres ajustes
+ocultan el importe listo para asignar, las cuentas o las categorías. Los nombres son los dados en Gladys.
+
+## Disparadores de escena
+
+- **YNAB: categoría en rojo**: lo disponible de una categoría añadida en Gladys baja de cero. Se dispara una vez
+  cada vez que la categoría pasa a rojo; cubierta de nuevo, puede volver a dispararse. Variables: nombre de la
+  categoría, disponible, gastado este mes, divisa y una frase lista.
+- **YNAB: listo para asignar negativo**: el importe listo para asignar del presupuesto baja de cero (el
+  dispositivo de presupuesto debe estar añadido). Variables: listo para asignar, divisa y una frase.
+
+Una categoría ya en rojo en la primera lectura es el punto de partida y no dispara nada. Lo visto se guarda en
+los datos de la integración: un reinicio no dispara nada dos veces.
+
+## Acciones de escena
+
+- **YNAB: leer los saldos**: el saldo de cada cuenta añadida, en una frase. Salidas: `text`, `count`, `total`.
+- **YNAB: leer las categorías**: el importe listo para asignar, luego lo disponible y lo gastado de cada
+  categoría añadida. Salidas: `text`, `count`, `overspent_count`, `ready_to_assign`.
+
+Una acción vuelve a leer YNAB cuando la última lectura es más antigua que el intervalo de actualización.
+Mientras YNAB no responde, indica los últimos valores leídos.
+
+## Ejemplos de escenas
+
+- **Aviso de gasto excesivo**: disparador «categoría en rojo» sobre la categoría de la compra; acción: enviar un
+  mensaje con `{{triggerEvent.data.text}}`.
+- **Dinero por asignar**: disparador «listo para asignar negativo»; acción: avisar a la familia por Telegram.
+- **Resumen del domingo por la tarde**: cada domingo a las 19 h, acción «leer las categorías», y luego hacer leer
+  `{{output.text}}` por el altavoz del salón.
+
+## Privacidad y datos
+
+- La integración lee YNAB y nunca escribe en él.
+- Gladys guarda el token como cualquier ajuste secreto; solo se envía a `api.ynab.com` y nunca se escribe en los
+  registros.
+- Los registros nunca contienen un importe ni un nombre de presupuesto, cuenta o categoría, ni siquiera en
+  nivel debug: solo números e identificadores.
+- Los nombres de las cuentas y categorías pasan a ser nombres de dispositivos, que puede cambiar. Las notas y
+  las transacciones nunca se leen.
+- El volumen de datos de la integración solo guarda qué categorías estaban en rojo (identificadores, sin
+  importe).
+- YNAB permite 200 solicitudes por hora y por token. Una lectura cuesta dos solicitudes (cuentas, mes), la lista
+  de presupuestos se lee cada 6 horas: de 8 a 9 solicitudes por hora a 15 minutos. Las cuentas se leen en
+  diferencial: solo lo que cambió desde la última lectura.
+
+## Solución de problemas
+
+| Mensaje                                             | Qué hacer                                                                                |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| YNAB rechaza el token                               | El token fue revocado o copiado a medias: cree uno nuevo                                 |
+| YNAB deniega el acceso                              | Su suscripción o su prueba terminó: renuévela en YNAB                                    |
+| Ningún presupuesto de YNAB tiene el nombre indicado | Compruebe el nombre del presupuesto en YNAB, o deje el ajuste vacío                      |
+| YNAB limita las solicitudes de este token           | Otra aplicación usa mucho el mismo token: la integración espera y vuelve a leer          |
+| YNAB no responde                                    | Compruebe el acceso a internet de Gladys; la página de estado de YNAB indica las averías |
+| Un dispositivo no tiene valor                       | Añádalo en la pestaña Descubrir: solo se siguen los dispositivos añadidos                |
+
+Los registros de la integración (Integraciones → YNAB → registros) indican lo ocurrido; ajuste
+`LOG_LEVEL=debug` para más detalle.
+
+## Límites
+
+- Solo lectura: no se puede crear ninguna transacción desde Gladys.
+- Un presupuesto a la vez (una instalación de la integración).
+- Los valores siguen el intervalo de actualización: una transacción aparece en Gladys en la lectura siguiente.
+- Desarrollada sin cuenta de YNAB: sus comentarios son bienvenidos. El cliente sigue la especificación OpenAPI
+  de la API de YNAB (versión 1.95), y se comprobó una solicitud real con un token erróneo contra `api.ynab.com`.

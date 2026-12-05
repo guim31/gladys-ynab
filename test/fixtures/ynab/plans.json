@@ -1,0 +1,47 @@
+{
+  "data": {
+    "plans": [
+      {
+        "id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+        "name": "Old budget",
+        "last_modified_on": "2024-03-02T10:11:12.000Z",
+        "first_month": "2022-01-01",
+        "last_month": "2024-03-01",
+        "date_format": {
+          "format": "MM/DD/YYYY"
+        },
+        "currency_format": {
+          "iso_code": "USD",
+          "example_format": "123,456.78",
+          "decimal_digits": 2,
+          "decimal_separator": ".",
+          "symbol_first": true,
+          "group_separator": ",",
+          "currency_symbol": "$",
+          "display_symbol": true
+        }
+      },
+      {
+        "id": "3f6c2a1e-7b1d-4c2e-9a51-0d1e2f3a4b5c",
+        "name": "Budget familial",
+        "last_modified_on": "2026-12-04T19:42:07.123Z",
+        "first_month": "2025-01-01",
+        "last_month": "2027-01-01",
+        "date_format": {
+          "format": "DD/MM/YYYY"
+        },
+        "currency_format": {
+          "iso_code": "EUR",
+          "example_format": "123 456,78",
+          "decimal_digits": 2,
+          "decimal_separator": ",",
+          "symbol_first": false,
+          "group_separator": " ",
+          "currency_symbol": "€",
+          "display_symbol": true
+        }
+      }
+    ],
+    "default_plan": null
+  }
+}

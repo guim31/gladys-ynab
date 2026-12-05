@@ -16,8 +16,8 @@ its only runtime dependency. It started from the official JavaScript template.
 ```bash
 npm install
 npm test                                  # node --test, the built-in runner
-node --test test/devices.test.js          # one file
-node --test --test-name-pattern "plug"    # tests whose name matches
+node --test test/monitor.test.js          # one file
+node --test --test-name-pattern "429"     # tests whose name matches
 npm run lint                              # ESLint
 npm run format:check                      # Prettier, as the CI runs it
 npm run format                            # Prettier, fix in place
@@ -32,15 +32,20 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/app.js                        registers every SDK handler on a GladysIntegration (or the fake)
+src/monitor.js                    refresh cycle: YNAB → devices, states, scene triggers, 429 wait
+src/ynab.js                       YNAB API client (GET only, /plans, delta of the accounts, milliunits)
+src/http.js                       the one network call (node:https, deadline, body limit)
+src/devices.js                    devices: the plan (budget), accounts, categories of the month
+src/actions.js                    scene actions read_balances/read_categories; config action check_now
+src/widgets.js                    dashboard widget `overview` (status + card-list, 3 hide settings)
+src/texts.js                      texts of the container in en/fr/de/es, ActionFailure, number formats
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
+src/store.js                      /data/ynab.json: which categories were in the red (atomic)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (en and fr mandatory)
+test/                             node --test, against the SDK's fake Gladys and a fake YNAB
+test/fixtures/ynab/               answers shaped after the OpenAPI specification 1.95 of YNAB
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -58,7 +63,7 @@ test/                             node --test, against the SDK's fake Gladys (in
   one, `0`/`0` for a feature without a range (text, image...). A missing one
   can pass the publication on a core that does not check it, then fail when
   the user clicks "Add" (HTTP 422 `t_device_feature.min cannot be null`). The
-  SDK's fake Gladys refuses it on publication, and `test/devices.test.js`
+  SDK's fake Gladys refuses it on publication, and `test/gladys-rules.test.js`
   checks them.
 - **The container rootfs is read-only.** Write only under `/data`, the one
   writable volume. Never log tokens, passwords or API keys.
@@ -78,10 +83,40 @@ test/                             node --test, against the SDK's fake Gladys (in
   `type: "provider"`: 5.1.0). `test/manifest.test.js` ties the manifest to the
   code (defaults, action, scene and widget handlers): change both sides
   together.
-- **User-facing text** is bilingual (English and French): action messages,
-  manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
+- **User-facing text** exists in English, French, German and Spanish: action
+  messages, manifest texts, feature names, widget texts and
+  `docs/{en,fr,de,es}.md`, kept in sync (`test/i18n.test.js`).
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
+
+---
+
+# YNAB
+
+- **API** : `https://api.ynab.com/v1`, jeton personnel en `Authorization: Bearer`. Depuis 2025 l'API dit
+  « plans » pour les budgets (spécification OpenAPI 1.95 : `/plans`, `data.plans`, `default_plan`) ; le
+  client lit aussi les anciennes clés `budgets`/`default_budget`. L'interface et la doc disent « budget ».
+- **Quota** : 200 requêtes par heure et par jeton, fenêtre glissante, puis 429 (`too_many_requests`). Un
+  cycle coûte 2 requêtes (comptes en delta, mois) ; `plans` est relu toutes les 6 h. Intervalle 15 min au
+  moins. Après un 429, **aucune** requête (actions comprises) jusqu'à la fin de l'attente (`Retry-After`, sinon
+  15 min).
+- **Montants en milliunités** (1000 = 1 unité), arrondis aux `decimal_digits` de `currency_format` du plan.
+  L'activité d'une catégorie est négative pour une dépense : « dépensé » = `-activity` (négatif après un
+  remboursement, positif ou négatif pour une catégorie de paiement de carte).
+- **Delta** : `last_knowledge_of_server` sur les comptes ; un compte `deleted` ou `closed` sort de la liste.
+  Le mois (`months/{YYYY-MM-01}`, mois du fuseau de Gladys) n'a pas de delta et porte `to_be_budgeted`
+  (« Ready to Assign »), `age_of_money` et toutes les catégories ; 404 sur le mois local (mois pas encore créé
+  côté YNAB) → `months/current` (mois UTC).
+- **Catégories écartées** : `hidden`, `deleted`, `internal` (dont « Inflow: Ready to Assign »). Deux
+  catégories de même nom dans deux groupes : le groupe entre dans le nom de l'appareil.
+- **Erreurs** : 401 jeton, 403.x abonnement expiré ou portée, 404 plan inconnu (le client relit `plans`), 429
+  quota ; corps `{ error: { id, name, detail } }`.
+- **Déclencheurs** sur le passage de ≥ 0 à < 0 (rien à la première lecture), réarmés au retour à ≥ 0, état
+  dans `/data/ynab.json`. Les catégories non ajoutées sont suivies aussi, pour qu'un ajout tardif ne
+  déclenche pas sur un passage ancien.
+- Développée **sans compte YNAB** : seule une requête réelle avec un mauvais jeton a été faite contre
+  `api.ynab.com` (401 attendu). Variable `YNAB_API_URL` (non documentée pour l'utilisateur) : pointe le
+  client vers un faux YNAB pour les essais en conteneur.
 
 ---
 
