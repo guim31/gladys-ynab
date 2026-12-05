@@ -16,7 +16,7 @@ import { DEVICE_TYPES } from './devices.js';
 import { WIDGET_KEY } from './monitor.js';
 import { formatAmount, formatDate } from './texts.js';
 
-export const MAX_ACCOUNTS = 10;
+export const MAX_STATUS_ROWS = 10;
 export const MAX_CATEGORIES = 8;
 export const TTL_SECONDS = 300;
 
@@ -48,6 +48,12 @@ export const TEXT = {
   spent: { en: 'spent', fr: 'dépensé', de: 'ausgegeben', es: 'gastado' },
   assigned: { en: 'Assigned', fr: 'Affecté', de: 'Zugewiesen', es: 'Asignado' },
   readAt: { en: 'Read', fr: 'Lu le', de: 'Gelesen', es: 'Leído' },
+  problem: {
+    en: 'see the integration',
+    fr: "voir l'intégration",
+    de: 'siehe Integration',
+    es: 'vea la integración',
+  },
 };
 
 const t = (text, language) => text[language] ?? text.en;
@@ -106,7 +112,8 @@ export const WIDGETS = {
                 : WIDGET_COLORS.NEUTRAL,
         });
       }
-      for (const account of accounts.slice(0, MAX_ACCOUNTS)) {
+      // The core keeps 10 rows of a status list: Ready to Assign takes one.
+      for (const account of accounts.slice(0, MAX_STATUS_ROWS - rows.length)) {
         rows.push({
           label: clip(account.title, 40),
           value: clip(money(account.balance), 40),
@@ -130,7 +137,12 @@ export const WIDGETS = {
             .map((category) => categoryItem(category, lang)),
         });
       }
-      const unreachable = monitor.problem ? ` · ${t(TEXT.unreachable, lang)}` : '';
+      const unreachable =
+        monitor.problem === 'unreachable'
+          ? ` · ${t(TEXT.unreachable, lang)}`
+          : monitor.problem
+            ? ` · ${t(TEXT.problem, lang)}`
+            : '';
       components.push({
         type: 'text',
         variant: 'caption',

@@ -78,10 +78,10 @@
         "es": "Presupuesto"
       },
       "description": {
-        "en": "Name of the YNAB budget to follow. Empty: the one you used last.",
-        "fr": "Nom du budget YNAB à suivre. Vide : celui que vous avez utilisé en dernier.",
-        "de": "Name des zu verfolgenden YNAB-Budgets. Leer: das zuletzt benutzte.",
-        "es": "Nombre del presupuesto de YNAB que seguir. Vacío: el último que usó."
+        "en": "Name of the YNAB budget to follow. Empty: the one you used last, then kept.",
+        "fr": "Nom du budget YNAB à suivre. Vide : celui que vous avez utilisé en dernier, gardé ensuite.",
+        "de": "Name des zu verfolgenden YNAB-Budgets. Leer: das zuletzt benutzte, danach beibehalten.",
+        "es": "Nombre del presupuesto de YNAB que seguir. Vacío: el último que usó, conservado después."
       },
       "placeholder": {
         "en": "e.g. My budget",
@@ -102,10 +102,10 @@
         "es": "Grupos de categorías ofrecidos"
       },
       "description": {
-        "en": "Names of the category groups whose categories appear in the Discover tab, separated by commas. Empty: all of them.",
-        "fr": "Noms des groupes de catégories dont les catégories apparaissent dans l'onglet Découverte, séparés par des virgules. Vide : tous.",
-        "de": "Namen der Kategoriegruppen, deren Kategorien im Tab „Entdecken“ erscheinen, durch Kommas getrennt. Leer: alle.",
-        "es": "Nombres de los grupos de categorías cuyas categorías aparecen en la pestaña Descubrir, separados por comas. Vacío: todos."
+        "en": "Names of the category groups whose categories the Discover tab offers, separated by commas. Empty: all of them. Categories already added stay followed.",
+        "fr": "Noms des groupes de catégories dont l'onglet Découverte propose les catégories, séparés par des virgules. Vide : tous. Les catégories déjà ajoutées restent suivies.",
+        "de": "Namen der Kategoriegruppen, deren Kategorien der Tab „Entdecken“ anbietet, durch Kommas getrennt. Leer: alle. Bereits hinzugefügte Kategorien bleiben verfolgt.",
+        "es": "Nombres de los grupos de categorías cuyas categorías ofrece la pestaña Descubrir, separados por comas. Vacío: todos. Las categorías ya añadidas siguen activas."
       },
       "placeholder": {
         "en": "e.g. Bills, Needs",

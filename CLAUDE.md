@@ -107,6 +107,11 @@ test/fixtures/ynab/               answers shaped after the OpenAPI specification
   Le mois (`months/{YYYY-MM-01}`, mois du fuseau de Gladys) n'a pas de delta et porte `to_be_budgeted`
   (« Ready to Assign »), `age_of_money` et toutes les catégories ; 404 sur le mois local (mois pas encore créé
   côté YNAB) → `months/current` (mois UTC).
+- **Budget épinglé** : réglage vide → le budget suivi jusque-là (`/data/ynab.json`, champ `plan`) tant
+  qu'il existe, sinon `default_plan`, sinon le dernier modifié. Sans cela, modifier un autre budget dans YNAB
+  ferait basculer l'intégration et figerait les appareils ajoutés (relecture du 05/12).
+- **Groupes de catégories** : ne filtrent que l'onglet Découverte ; une catégorie déjà ajoutée reste suivie.
+- **Widget** : la liste `status` du cœur garde 10 lignes, « Prêt à affecter » en prend une.
 - **Catégories écartées** : `hidden`, `deleted`, `internal` (dont « Inflow: Ready to Assign »). Deux
   catégories de même nom dans deux groupes : le groupe entre dans le nom de l'appareil.
 - **Erreurs** : 401 jeton, 403.x abonnement expiré ou portée, 404 plan inconnu (le client relit `plans`), 429
@@ -115,8 +120,9 @@ test/fixtures/ynab/               answers shaped after the OpenAPI specification
   dans `/data/ynab.json`. Les catégories non ajoutées sont suivies aussi, pour qu'un ajout tardif ne
   déclenche pas sur un passage ancien.
 - Développée **sans compte YNAB** : seule une requête réelle avec un mauvais jeton a été faite contre
-  `api.ynab.com` (401 attendu). Variable `YNAB_API_URL` (non documentée pour l'utilisateur) : pointe le
-  client vers un faux YNAB pour les essais en conteneur.
+  `api.ynab.com` (401 attendu). Variable `YNAB_API_URL` (non documentée pour l'utilisateur, ignorée quand
+  `NODE_ENV=production`, ce que pose l'image) : pointe le client vers un faux YNAB pour les essais en conteneur
+  (`-e NODE_ENV=test`).
 
 ---
 

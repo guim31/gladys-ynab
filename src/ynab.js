@@ -17,7 +17,10 @@
 // Shapes follow the OpenAPI specification: test/fixtures/ynab.
 // -----------------------------------------------------------------------------
 
+import { createLogger } from '@gladysassistant/integration-sdk';
 import { httpRequest } from './http.js';
+
+const logger = createLogger({ name: 'ynab' });
 
 export const API_URL = 'https://api.ynab.com/v1';
 const PLANS_TTL_MS = 6 * 60 * 60 * 1000;
@@ -84,10 +87,12 @@ export function parsePlan(plan) {
 
 /**
  * The plan of the configuration among those of the token: by id or by name
- * (without case); empty, the default plan, else the one modified last (what
- * YNAB calls "last-used"). null when none matches.
+ * (without case); empty, the plan followed so far (`preferred`) while it
+ * exists, else the default plan, else the one modified last (what YNAB calls
+ * "last-used"). Pinned so: editing another budget in YNAB must not switch the
+ * devices of Gladys to it. null when none matches.
  */
-export function choosePlan(body, wanted) {
+export function choosePlan(body, wanted, preferred = null) {
   const data = body?.data ?? {};
   const list = (Array.isArray(data.plans) ? data.plans : data.budgets) ?? [];
   const plans = list.filter((plan) => plan && plan.id).map(parsePlan);
@@ -98,6 +103,10 @@ export function choosePlan(body, wanted) {
       plans.find((plan) => plan.name.toLowerCase() === key) ??
       null
     );
+  }
+  const kept = preferred && plans.find((plan) => plan.id === preferred);
+  if (kept) {
+    return kept;
   }
   const fallback = data.default_plan ?? data.default_budget;
   if (fallback?.id) {
@@ -137,11 +146,20 @@ export class YnabClient {
    * @param {object} options
    * @param {string} options.token personal access token
    * @param {string} [options.plan] name or id of the plan, empty for the last used
+   * @param {string} [options.preferred] id of the plan followed so far (kept when `plan` is empty)
    * @param {Function} [options.request] httpRequest (the tests pass a fake YNAB)
    * @param {string} [options.url] API base (the container tests point it at a fake YNAB)
    * @param {Function} [options.now] clock in ms
    */
-  constructor({ token, plan = '', request = httpRequest, url = API_URL, now = Date.now }) {
+  constructor({
+    token,
+    plan = '',
+    preferred = null,
+    request = httpRequest,
+    url = API_URL,
+    now = Date.now,
+  }) {
+    this.preferred = preferred;
     this.token = token;
     this.wanted = plan;
     this.request = request;
@@ -187,7 +205,9 @@ export class YnabClient {
     }
     if (response.status === 429) {
       const seconds = Number(response.headers?.['retry-after']);
-      throw new RateLimitError(what, Number.isFinite(seconds) ? seconds * 1000 : null);
+      // Clamped: a minute at least, the rolling hour of YNAB at most.
+      const wait = Number.isFinite(seconds) ? Math.min(Math.max(seconds, 60), 3600) * 1000 : null;
+      throw new RateLimitError(what, wait);
     }
     if (response.status !== 200 || !body?.data) {
       throw new UnreachableError(what, response.status);
@@ -208,7 +228,11 @@ export class YnabClient {
     if (!force && this.plan && this.now() - this.planReadAt < PLANS_TTL_MS) {
       return this.plan;
     }
-    const plan = choosePlan({ data: await this.get('plans') }, this.wanted);
+    const plan = choosePlan(
+      { data: await this.get('plans') },
+      this.wanted,
+      this.plan?.id ?? this.preferred,
+    );
     if (!plan) {
       this.reset();
       throw new PlanNotFoundError('No plan of YNAB matches the configuration', 404, 'plan');
@@ -216,6 +240,10 @@ export class YnabClient {
     if (this.plan && this.plan.id !== plan.id) {
       this.accounts.clear();
       this.knowledge = null;
+    }
+    if (this.plan?.id !== plan.id) {
+      // An id only: the name of a budget stays out of the logs.
+      logger.info(`Following the YNAB budget ${plan.id}`);
     }
     this.plan = plan;
     this.planReadAt = this.now();

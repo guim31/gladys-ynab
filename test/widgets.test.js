@@ -8,7 +8,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { account, category, createAll, createWorld, deviceOf } from './helpers/world.js';
+import {
+  account,
+  category,
+  createAll,
+  createApi,
+  createWorld,
+  deviceOf,
+  fixture,
+} from './helpers/world.js';
 
 const plain = (value) => JSON.parse(JSON.stringify(value).replace(/[\u00a0\u202f]/g, ' '));
 
@@ -156,4 +164,30 @@ test('check_now: green with what YNAB holds, red when it fails', async (t) => {
   const missing = await none.fake.action('check_now', {});
   assert.equal(missing.success, false);
   assert.match(missing.error.en, /Enter a personal access token/);
+});
+
+test('with many accounts, the status list keeps within the 10 rows of the core', async (t) => {
+  const api = createApi();
+  const accounts = fixture('ynab/accounts.json').data.accounts;
+  const many = Array.from({ length: 12 }, (_, i) => ({
+    ...accounts[0],
+    id: `b0000000-0000-4000-8000-0000000000${String(i).padStart(2, '0')}`,
+    name: `Compte ${i}`,
+  }));
+  const request = api.request;
+  api.request = async (input, options) => {
+    if (new URL(input).pathname.endsWith('/accounts')) {
+      return {
+        status: 200,
+        headers: {},
+        body: JSON.stringify({ data: { accounts: many, server_knowledge: 1 } }),
+      };
+    }
+    return request(input, options);
+  };
+  const w = await world(t, { api });
+  await createAll(w);
+  const data = await content(w, 'en');
+  assert.deepEqual(validateWidgetContent(data), []);
+  assert.equal(data.components.find((c) => c.type === 'status').items.length, 10);
 });

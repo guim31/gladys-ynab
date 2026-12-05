@@ -40,13 +40,13 @@ to cut the access.
 
 ### Settings
 
-| Setting                 | What it does                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| Personal access token   | The token created above                                                                     |
-| Budget                  | Name of the budget to follow (called a "plan" in the API). Empty: the one you used last     |
-| Category groups offered | Groups whose categories appear in the Discover tab, separated by commas. Empty: all of them |
-| Refresh interval        | 15 (default), 30 or 60 minutes                                                              |
-| Language of the texts   | Names of the features (at their creation) and sentences of the scenes                       |
+| Setting                 | What it does                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| Personal access token   | The token created above                                                                            |
+| Budget                  | Name of the budget to follow (called a "plan" in the API). Empty: the one you used last, then kept |
+| Category groups offered | Groups whose categories appear in the Discover tab, separated by commas. Empty: all of them        |
+| Refresh interval        | 15 (default), 30 or 60 minutes                                                                     |
+| Language of the texts   | Names of the features (at their creation) and sentences of the scenes                              |
 
 Save, then click **Test the connection**: the answer gives the budget read and how many open accounts and
 categories it holds. Then open the **Discover** tab and add the devices you want in Gladys. **Only the
@@ -63,7 +63,9 @@ devices added are followed**: their states, the widget, the triggers and the act
 Amounts in euros, dollars or pounds show their unit; another currency is added to the device name
 (`Groceries (CHF)`). Closed accounts, hidden categories and the internal category "Inflow: Ready to Assign"
 are left out. Two categories of the same name in two groups get their group in the name. A refund larger than
-the spending of the month makes "Spent this month" negative. The month is the one of the time zone of Gladys.
+the spending of the month makes "Spent this month" negative. The month is the one of the time zone of Gladys. With the budget setting empty, the budget chosen at the
+first reading stays the one followed, even if you then edit another one in YNAB. The category groups only
+narrow what the Discover tab offers: a category already added stays followed.
 
 To be warned when a balance falls under a threshold, use the standard trigger of Gladys **"Device state change"**
 on the **Balance** of the account, with the condition "less": no need for a trigger of the integration.

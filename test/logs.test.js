@@ -10,6 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CONFIG,
+  PLAN,
   captureLogs,
   category,
   createAll,
@@ -26,10 +27,13 @@ async function world(t, options = {}) {
   return w;
 }
 
-test('the start is one info line', async (t) => {
+test('the start is two info lines: the pace, then the id of the budget followed', async (t) => {
   const lines = captureLogs(t, 'info');
   await world(t);
-  assert.deepEqual(lines.map(strip), ['[INFO] [ynab] Started: YNAB read every 15 min']);
+  assert.deepEqual(lines.map(strip), [
+    '[INFO] [ynab] Started: YNAB read every 15 min',
+    `[INFO] [ynab] Following the YNAB budget ${PLAN}`,
+  ]);
 });
 
 test('normal refresh cycles write nothing at info', async (t) => {

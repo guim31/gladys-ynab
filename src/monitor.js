@@ -142,6 +142,8 @@ export class Monitor {
       ? new YnabClient({
           token: config.token,
           plan: config.plan,
+          // The budget chosen at the last start stays the one followed.
+          preferred: this.data.plan,
           now: this.now,
           ...(this.request ? { request: this.request } : {}),
           ...(this.apiUrl ? { url: this.apiUrl } : {}),
@@ -161,6 +163,7 @@ export class Monitor {
       return;
     }
     this.config = config;
+    this.schedule(); // the interval may have changed while Gladys was away
     this.discovered = null;
     await this.publishDiscovered();
     this.statusMessage = undefined;
@@ -220,17 +223,14 @@ export class Monitor {
 
   // --- Devices ----------------------------------------------------------------
 
-  /** The snapshot as shown: currency on every object, categories of the chosen groups. */
+  /** The snapshot as shown: currency on every object, every visible category. */
   view() {
     const snapshot = this.snapshot;
     if (!snapshot) {
       return null;
     }
     const { currency, decimals } = snapshot.plan;
-    const groups = this.config.categoryGroups;
-    const categories = snapshot.categories.filter(
-      (category) => groups.length === 0 || groups.includes(category.group.toLowerCase()),
-    );
+    const categories = snapshot.categories;
     const count = new Map();
     for (const category of categories) {
       count.set(category.name, (count.get(category.name) ?? 0) + 1);
@@ -353,9 +353,18 @@ export class Monitor {
     if (!this.config || !this.snapshot) {
       return;
     }
-    const devices = this.entries().map(({ type, item }) =>
-      buildDevice(this.gladys, type, item, this.config.language),
-    );
+    // The category groups of the configuration only narrow what the Discover
+    // tab offers: a category already added keeps its states, widget and triggers.
+    const groups = this.config.categoryGroups;
+    const devices = this.entries()
+      .filter(
+        ({ type, item, ids }) =>
+          type !== DEVICE_TYPES.CATEGORY ||
+          groups.length === 0 ||
+          groups.includes(item.group.toLowerCase()) ||
+          this.isCreated(ids.device),
+      )
+      .map(({ type, item }) => buildDevice(this.gladys, type, item, this.config.language));
     const signature = JSON.stringify(devices);
     if (signature === this.discovered) {
       return;
@@ -439,11 +448,13 @@ export class Monitor {
           currency: plan.currency ?? '',
           text: phrases.readyToAssignNegative({ amount: amount(plan.readyToAssign) }),
         });
-        if (!sent) {
-          return; // tried again at the next cycle
+        if (sent) {
+          this.data.readyToAssign = negative;
         }
+        // else tried again at the next cycle
+      } else {
+        this.data.readyToAssign = negative;
       }
-      this.data.readyToAssign = negative;
     }
 
     // Categories in the red, among all those of the budget (a category added
@@ -546,9 +557,8 @@ export class Monitor {
   }
 }
 
-/** What identifies the token, the budget and the reading pace of a configuration. */
-const connectionOf = (config) =>
-  config && JSON.stringify([config.token, config.plan, config.refreshMinutes]);
+/** What identifies the token and the budget of a configuration. */
+const connectionOf = (config) => config && JSON.stringify([config.token, config.plan]);
 
 /** The STATUS key of a failed reading. */
 export function problemOf(err) {

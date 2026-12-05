@@ -44,7 +44,7 @@ página para cortar el acceso.
 | Ajuste                         | Función                                                                                     |
 | ------------------------------ | ------------------------------------------------------------------------------------------- |
 | Token de acceso personal       | El token creado arriba                                                                      |
-| Presupuesto                    | Nombre del presupuesto que seguir («plan» en la API). Vacío: el último que usó              |
+| Presupuesto                    | Nombre del presupuesto que seguir («plan» en la API). Vacío: el último que usó, conservado  |
 | Grupos de categorías ofrecidos | Grupos cuyas categorías aparecen en la pestaña Descubrir, separados por comas. Vacío: todos |
 | Intervalo de actualización     | 15 (por defecto), 30 o 60 minutos                                                           |
 | Idioma de los textos           | Nombres de las funciones (al crearlas) y frases de las escenas                              |
@@ -65,7 +65,9 @@ solo los incluyen a ellos.
 Los importes en euros, dólares o libras llevan su unidad; otra divisa se añade al nombre del dispositivo
 (`Comida (CHF)`). Se omiten las cuentas cerradas, las categorías ocultas y la categoría interna «Inflow: Ready to
 Assign». Dos categorías con el mismo nombre en dos grupos llevan su grupo en el nombre. Un reembolso mayor que
-el gasto del mes hace negativo «Gastado este mes». El mes es el de la zona horaria de Gladys.
+el gasto del mes hace negativo «Gastado este mes». El mes es el de la zona horaria de Gladys. Con el ajuste de presupuesto vacío, el presupuesto elegido en la
+primera lectura sigue siendo el seguido, aunque después modifique otro en YNAB. Los grupos de categorías solo
+restringen lo que ofrece la pestaña Descubrir: una categoría ya añadida sigue activa.
 
 Para recibir un aviso cuando un saldo baje de un umbral, use el disparador estándar de Gladys **«Cambio de
 estado de un dispositivo»** sobre el **Saldo** de la cuenta, con la condición «menor»: no hace falta un

@@ -107,7 +107,7 @@ test('the category groups of the configuration limit the categories offered', as
   const names = w.fake.discoveredDevices
     .filter((d) => d.external_id.includes(':category:'))
     .map((d) => d.name);
-  assert.deepEqual(names, ['Loyer', 'Électricité', 'Restaurants', 'Divers']);
+  assert.deepEqual(names, ['Loyer', 'Électricité', 'Restaurants', 'Divers (Envies)']);
 });
 
 test('only the devices added in Gladys get states, in units of the currency', async (t) => {
@@ -388,4 +388,38 @@ test('another token: the data of the previous one is dropped', async (t) => {
   assert.ok(w.monitor.snapshot);
   await w.fake.configUpdated({ token: 'another' });
   assert.equal(w.monitor.snapshot, null);
+});
+
+test('the category groups narrow the Discover tab, not the categories already added', async (t) => {
+  const w = await world(t);
+  await createAll(w, (d) => d.external_id.endsWith(`:category:${category(4)}`));
+  await w.fake.configUpdated({ ...CONFIG, category_groups: 'Factures' });
+  assert.ok(deviceOf(w, 'category', category(4)), 'Courses stays offered');
+  assert.equal(deviceOf(w, 'category', category(6)), undefined, 'Restaurants is not');
+  w.api.category(4).balance = -1000;
+  await cycle(w);
+  assert.equal(last(w, 'category', category(4), 'available'), -1);
+  assert.equal(events(w, 'category_overspent').length, 1);
+});
+
+test('budget empty in the settings: the one followed is kept when another is edited', async (t) => {
+  const w = await world(t);
+  w.api.plans.data.plans[0].last_modified_on = '2026-12-05T13:00:00.000Z';
+  await cycle(w, 7 * 60);
+  assert.equal(w.monitor.snapshot.plan.id, PLAN);
+  // And after a restart, from /data.
+  await w.app.stop();
+  const again = await world(t, { dataDir: w.dataDir, api: w.api });
+  assert.equal(again.monitor.snapshot.plan.id, PLAN);
+});
+
+test('a refresh interval changed alone keeps the reading and its delta', async (t) => {
+  const w = await world(t);
+  const before = w.api.requests.length;
+  await w.fake.configUpdated({ ...CONFIG, refresh_interval: '30' });
+  assert.ok(w.monitor.snapshot);
+  assert.deepEqual(w.api.routes().slice(before), [
+    'accounts?last_knowledge_of_server=1042',
+    'months/2026-12-01',
+  ]);
 });

@@ -40,13 +40,13 @@ Seite, um den Zugriff zu beenden.
 
 ### Einstellungen
 
-| Einstellung                 | Wirkung                                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------------------ |
-| Persönliches Zugriffstoken  | Das oben erstellte Token                                                                   |
-| Budget                      | Name des zu verfolgenden Budgets („plan“ in der API). Leer: das zuletzt benutzte           |
-| Angebotene Kategoriegruppen | Gruppen, deren Kategorien im Tab „Entdecken“ erscheinen, durch Kommas getrennt. Leer: alle |
-| Aktualisierungsintervall    | 15 (Standard), 30 oder 60 Minuten                                                          |
-| Sprache der Texte           | Namen der Funktionen (bei ihrer Erstellung) und Sätze der Szenen                           |
+| Einstellung                 | Wirkung                                                                                              |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Persönliches Zugriffstoken  | Das oben erstellte Token                                                                             |
+| Budget                      | Name des zu verfolgenden Budgets („plan“ in der API). Leer: das zuletzt benutzte, danach beibehalten |
+| Angebotene Kategoriegruppen | Gruppen, deren Kategorien im Tab „Entdecken“ erscheinen, durch Kommas getrennt. Leer: alle           |
+| Aktualisierungsintervall    | 15 (Standard), 30 oder 60 Minuten                                                                    |
+| Sprache der Texte           | Namen der Funktionen (bei ihrer Erstellung) und Sätze der Szenen                                     |
 
 Speichere und klicke dann auf **Verbindung testen**: die Antwort nennt das gelesene Budget und die Anzahl der
 offenen Konten und Kategorien. Öffne danach den Tab **Entdecken** und füge die gewünschten Geräte zu Gladys
@@ -65,7 +65,9 @@ Beträge in Euro, Dollar oder Pfund tragen ihre Einheit; eine andere Währung wi
 (`Lebensmittel (CHF)`). Geschlossene Konten, ausgeblendete Kategorien und die interne Kategorie „Inflow: Ready
 to Assign“ werden weggelassen. Zwei gleichnamige Kategorien in zwei Gruppen bekommen ihre Gruppe in den Namen.
 Eine Erstattung, die größer ist als die Ausgaben des Monats, macht „Diesen Monat ausgegeben“ negativ. Der Monat
-ist der der Zeitzone von Gladys.
+ist der der Zeitzone von Gladys. Bei leerer Budget-Einstellung bleibt das beim ersten Lesen gewählte Budget das
+verfolgte, auch wenn du danach ein anderes in YNAB bearbeitest. Die Kategoriegruppen schränken nur ein, was der
+Tab „Entdecken“ anbietet: eine bereits hinzugefügte Kategorie bleibt verfolgt.
 
 Um gewarnt zu werden, wenn ein Kontostand unter eine Schwelle fällt, nutze den Standard-Auslöser von Gladys
 **„Gerätezustand ändert sich“** auf dem **Kontostand** des Kontos, mit der Bedingung „kleiner“: dafür braucht es

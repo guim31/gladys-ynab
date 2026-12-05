@@ -23,9 +23,12 @@ export function registerHandlers(gladys, options = {}) {
     gladys,
     store: options.store ?? new Store(),
     request: options.request,
-    // YNAB_API_URL only serves the container tests against a fake YNAB: the
-    // supervisor of Gladys never sets it, and the user cannot.
-    apiUrl: options.apiUrl ?? process.env.YNAB_API_URL,
+    // YNAB_API_URL only serves the container tests against a fake YNAB, and
+    // only outside production (the image sets NODE_ENV=production): the token
+    // never goes anywhere but api.ynab.com in Gladys.
+    apiUrl:
+      options.apiUrl ??
+      (process.env.NODE_ENV === 'production' ? undefined : process.env.YNAB_API_URL),
     timers: options.timers ?? true,
     now: options.now,
     timings: options.timings,

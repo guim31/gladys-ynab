@@ -38,6 +38,10 @@ test('the plan: by id, by name, default, else the one modified last', () => {
   const former = { data: { budgets: body.data.plans, default_budget: null } };
   assert.equal(choosePlan(former, '').id, PLAN);
   assert.equal(choosePlan({ data: { plans: [] } }, ''), null);
+  // The plan followed so far wins over the one modified last, while it exists.
+  const old = body.data.plans[0].id;
+  assert.equal(choosePlan(body, '', old).id, old);
+  assert.equal(choosePlan(body, '', 'gone').id, PLAN);
 });
 
 test('the errors of the API are told apart', async () => {
@@ -53,10 +57,10 @@ test('the errors of the API are told apart', async () => {
     await assert.rejects(client.snapshot('2026-12-05'), type, String(down));
   }
   api.down = 429;
-  api.retryAfter = 120;
+  api.retryAfter = 99999;
   await assert.rejects(client.snapshot('2026-12-05'), (err) => {
     assert.ok(err instanceof RateLimitError);
-    assert.equal(err.retryAfterMs, 120000);
+    assert.equal(err.retryAfterMs, 3600000, 'clamped to an hour');
     return true;
   });
   api.down = false;

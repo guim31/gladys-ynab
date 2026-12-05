@@ -44,7 +44,7 @@ même page pour couper l'accès.
 | Réglage                        | Rôle                                                                                        |
 | ------------------------------ | ------------------------------------------------------------------------------------------- |
 | Jeton d'accès personnel        | Le jeton créé ci-dessus                                                                     |
-| Budget                         | Nom du budget à suivre (« plan » dans l'API). Vide : celui que vous avez utilisé en dernier |
+| Budget                         | Nom du budget à suivre (« plan » dans l'API). Vide : le dernier utilisé, gardé ensuite      |
 | Groupes de catégories proposés | Groupes dont les catégories apparaissent dans l'onglet Découverte, séparés par des virgules |
 | Fréquence de mise à jour       | 15 (par défaut), 30 ou 60 minutes                                                           |
 | Langue des textes              | Noms des fonctionnalités (à leur création) et phrases des scènes                            |
@@ -66,7 +66,9 @@ Les montants en euros, dollars ou livres portent leur unité ; une autre devise 
 (`Courses (CHF)`). Les comptes clos, les catégories masquées et la catégorie interne « Inflow: Ready to Assign »
 sont écartés. Deux catégories de même nom dans deux groupes reçoivent leur groupe dans le nom. Un
 remboursement plus grand que les dépenses du mois rend « Dépensé ce mois-ci » négatif. Le mois est celui du
-fuseau horaire de Gladys.
+fuseau horaire de Gladys. Réglage du budget vide : le budget choisi à la première lecture reste celui suivi,
+même si vous en modifiez ensuite un autre dans YNAB. Les groupes de catégories ne font que restreindre ce que
+propose l'onglet Découverte : une catégorie déjà ajoutée reste suivie.
 
 Pour être prévenu quand un solde passe sous un seuil, utilisez le déclencheur standard de Gladys **« Changement
 d'état d'un appareil »** sur le **Solde** du compte, avec la condition « inférieur » : pas besoin d'un
